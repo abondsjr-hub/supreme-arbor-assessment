@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background-color: #f9fafb;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Signature canvas */
+.signature-canvas {
+  border: 2px dashed #d1d5db;
+  border-radius: 8px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Photo preview */
+.photo-thumb {
+  object-fit: cover;
+  border-radius: 6px;
+}
