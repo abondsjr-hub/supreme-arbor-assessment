@@ -34,9 +34,7 @@ export default function HistoryView({ onBack }: Props) {
       .order('created_at', { ascending: false })
       .limit(50)
 
-    if (search) {
-      query = query.or(`clientname.ilike.%${search}%,address.ilike.%${search}%`)
-    }
+    if (search) query = query.or(`clientname.ilike.%${search}%,address.ilike.%${search}%`)
     if (dateFrom) query = query.gte('created_at', dateFrom)
     if (dateTo) query = query.lte('created_at', dateTo)
 
@@ -63,7 +61,6 @@ export default function HistoryView({ onBack }: Props) {
         <button onClick={onBack} className="text-green-700 font-medium text-sm">← Back</button>
         <h1 className="text-lg font-bold text-gray-900">Assessment History</h1>
       </div>
-
       <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
         <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
           <input
@@ -79,7 +76,6 @@ export default function HistoryView({ onBack }: Props) {
             <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm" />
           </div>
         </div>
-
         {fetchError ? (
           <div className="text-center py-10 text-red-500 text-sm">Error loading assessments: {fetchError}</div>
         ) : loading ? (
@@ -97,39 +93,17 @@ export default function HistoryView({ onBack }: Props) {
                       {a.utilities?.escalationRequired && (
                         <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-medium">Escalated</span>
                       )}
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                        a.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
-                      }`}>{a.status}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${a.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+                        {a.status}
+                      </span>
                     </div>
                     <p className="text-sm text-gray-600 mt-0.5">{a.address}</p>
-                    <p className="text-xs text-gray-400 mt-1">
-                      {a.property_info?.date} {a.jobid ? `· Job: ${a.jobid}` : ''}
-                    </p>
+                    <p className="text-xs text-gray-400 mt-1">{a.property_info?.date}{a.jobid ? ` · Job: ${a.jobid}` : ''}</p>
                   </div>
                   <div className="flex flex-col gap-1.5 ml-3">
                     {a.pdf_url && (
-                      
-                        href={a.pdf_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-1.5 bg-green-600 text-white text-xs rounded-lg font-medium hover:bg-green-700 text-center"
-                      >
+                      <a href={a.pdf_url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 bg-green-600 text-white text-xs rounded-lg font-medium hover:bg-green-700 text-center">
                         Download PDF
                       </a>
                     )}
                     <button
-                      onClick={() => deleteAssessment(a.id)}
-                      className="px-3 py-1.5 border border-gray-200 text-gray-500 text-xs rounded-lg hover:bg-gray-50 text-center"
-                    >
-                      Archive
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
