@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__claude_ai_Vercel__list_teams",
+      "mcp__claude_ai_Vercel__list_projects",
+      "Bash(npx vercel:*)",
+      "Read(//c/Users/abond/.local/share/**)",
+      "Read(//c/Users/abond/.config/**)",
+      "Read(//c/Users/abond/**)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(list\\(d.keys\\(\\)\\)\\)\")",
+      "Bash(python3:*)",
+      "Bash(TOKEN=\"vca_63w1wNZe93FSBe6ZbYngWSKG4laWm90cl3gaB2UfXDbYa6ukwT11HN94\" TEAM=\"team_ngaosCfTiQ3Zacufe5IT7fJt\" __NEW_LINE_cfc2c5bbbcb6a0bc__ curl -s -H \"Authorization: Bearer $TOKEN\" \"https://api.vercel.com/v2/deployments/dpl_74iv4Lgyv2DeVf6gv7uvfEDvxev6/events?teamId=$TEAM&builds=1\")",
+      "Bash(TOKEN=\"vca_63w1wNZe93FSBe6ZbYngWSKG4laWm90cl3gaB2UfXDbYa6ukwT11HN94\" TEAM=\"team_ngaosCfTiQ3Zacufe5IT7fJt\" __NEW_LINE_6075561c04ec216b__ curl -s -H \"Authorization: Bearer $TOKEN\" \"https://api.vercel.com/v13/deployments/dpl_74iv4Lgyv2DeVf6gv7uvfEDvxev6?teamId=$TEAM\")"
+    ]
+  }
+}

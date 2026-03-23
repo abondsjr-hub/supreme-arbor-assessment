@@ -91,7 +91,7 @@ export default function FormWizard({ onViewHistory }: Props) {
       }
 
       // Save to Supabase assessments table
-      await supabase.from('assessments').insert({
+      const { error: insertErr } = await supabase.from('assessments').insert({
         id: assessmentId,
         jobId: pi.jobId || null,
         clientName: pi.clientName,
@@ -121,11 +121,12 @@ export default function FormWizard({ onViewHistory }: Props) {
         photoCount: formData.photos.length,
         status: 'completed',
       })
+      if (insertErr) throw new Error(`Failed to save assessment: ${insertErr.message}`)
 
       setSuccess(true)
     } catch (err) {
       console.error(err)
-      setSubmitErrors(['An error occurred generating the PDF. Please try again.'])
+      setSubmitErrors([err instanceof Error ? err.message : 'An error occurred. Please try again.'])
     } finally {
       setSubmitting(false)
     }

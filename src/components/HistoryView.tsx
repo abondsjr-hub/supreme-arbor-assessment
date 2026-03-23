@@ -19,6 +19,7 @@ interface Props {
 export default function HistoryView({ onBack }: Props) {
   const [assessments, setAssessments] = useState<Assessment[]>([])
   const [loading, setLoading] = useState(true)
+  const [fetchError, setFetchError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [escalationFilter, setEscalationFilter] = useState<'all' | 'escalated'>('all')
   const [dateFrom, setDateFrom] = useState('')
@@ -26,6 +27,7 @@ export default function HistoryView({ onBack }: Props) {
 
   const fetchAssessments = async () => {
     setLoading(true)
+    setFetchError(null)
     let query = supabase
       .from('assessments')
       .select('id, jobId, clientName, address, assessmentDate, status, escalationRequired, pdfUrl')
@@ -42,7 +44,11 @@ export default function HistoryView({ onBack }: Props) {
     if (dateTo) query = query.lte('assessmentDate', dateTo)
 
     const { data, error } = await query
-    if (!error && data) setAssessments(data as Assessment[])
+    if (error) {
+      setFetchError(error.message)
+    } else {
+      setAssessments(data as Assessment[])
+    }
     setLoading(false)
   }
 
@@ -91,7 +97,9 @@ export default function HistoryView({ onBack }: Props) {
         </div>
 
         {/* Results */}
-        {loading ? (
+        {fetchError ? (
+          <div className="text-center py-10 text-red-500 text-sm">Error loading assessments: {fetchError}</div>
+        ) : loading ? (
           <div className="text-center py-10 text-gray-400">Loading...</div>
         ) : assessments.length === 0 ? (
           <div className="text-center py-10 text-gray-400">No assessments found.</div>
