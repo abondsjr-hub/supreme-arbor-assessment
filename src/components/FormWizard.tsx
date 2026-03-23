@@ -63,7 +63,7 @@ export default function FormWizard({ onViewHistory }: Props) {
       const pdfBlob = await generatePDF(formData, assessmentId)
       const pdfFileName = `assessment_${assessmentId}.pdf`
 
-      // Upload PDF to Supabase
+      // Upload PDF to Supabase Storage
       const { error: uploadErr } = await supabase.storage
         .from('supreme-arbor-documents')
         .upload(`${assessmentId}/${pdfFileName}`, pdfBlob, { contentType: 'application/pdf' })
@@ -93,33 +93,22 @@ export default function FormWizard({ onViewHistory }: Props) {
       // Save to Supabase assessments table
       const { error: insertErr } = await supabase.from('assessments').insert({
         id: assessmentId,
-        jobId: pi.jobId || null,
-        clientName: pi.clientName,
+        jobid: pi.jobId || null,
+        clientname: pi.clientName,
         address: pi.address,
-        assessmentDate: pi.date,
-        analystName: pi.analystName,
-        clientRequestedServices: crw.services,
-        clientRequestedNotes: crw.notes,
-        treeCount: td.trees.length,
-        treeData: td.trees,
-        treeNotesGeneral: td.treeNotesGeneral,
-        siteAccessData: sa,
-        cleanupData: cu,
-        stumpData: sd.stumps,
-        utilitiesData: ut,
-        escalationRequired: ut.escalationRequired,
-        escalationExplanation: ut.escalationExplanation,
-        riskFlagsData: rf,
-        analystNotes: an.text,
-        clientSignatureUrl: sig.clientAcknowledgement.supabaseUrl,
-        clientName_sig: sig.clientAcknowledgement.clientName,
-        clientSignatureDate: sig.clientAcknowledgement.date,
-        analystSignatureUrl: sig.analystCertification.supabaseUrl,
-        analystName_sig: sig.analystCertification.analystName,
-        analystSignatureDate: sig.analystCertification.date,
-        pdfUrl,
-        photoCount: formData.photos.length,
         status: 'completed',
+        property_info: pi,
+        client_work: crw,
+        tree_data: td,
+        site_access: sa,
+        cleanup: cu,
+        stump_data: sd,
+        utilities: ut,
+        risk_flags: rf,
+        analyst_notes: an,
+        signatures: sig,
+        pdf_url: pdfUrl,
+        photo_count: formData.photos.length,
       })
       if (insertErr) throw new Error(`Failed to save assessment: ${insertErr.message}`)
 
