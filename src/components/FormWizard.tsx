@@ -150,7 +150,10 @@ export default function FormWizard({ onViewHistory }: Props) {
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* Top bar */}
       <div className="bg-green-700 text-white px-4 py-3 flex items-center justify-between">
-        <h1 className="font-bold text-base">Supreme Arbor Assessment</h1>
+        <div className="flex items-center gap-2">
+          <img src="/groves-logo.png" alt="Groves Property Services" className="h-8 w-auto" />
+          <h1 className="font-bold text-base">Field Assessment</h1>
+        </div>
         <button onClick={onViewHistory} className="text-green-200 hover:text-white text-sm">History</button>
       </div>
 

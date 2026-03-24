@@ -13,7 +13,7 @@ function addPageHeader(doc: jsPDF, title: string, pageNum: { n: number }) {
   doc.setTextColor(255, 255, 255)
   doc.setFontSize(9)
   doc.setFont('helvetica', 'bold')
-  doc.text('SUPREME ARBOR — FIELD ASSESSMENT', MARGIN, 8)
+  doc.text('GROVES PROPERTY SERVICES — FIELD ASSESSMENT', MARGIN, 8)
   doc.text(`Page ${pageNum.n}`, PAGE_W - MARGIN, 8, { align: 'right' })
   pageNum.n++
   doc.setTextColor(0, 0, 0)
@@ -80,15 +80,18 @@ export async function generatePDF(data: AssessmentFormData, assessmentId: string
     cleanup: cu, stumpData: sd, utilities: ut, materialRiskFlags: rf,
     photos, analystNotes: an, signatures: sig } = data
 
+  const logoData = await loadImage('/groves-logo.png')
+
   // ── Cover Page ──────────────────────────────────────────────────────────────
   doc.setFillColor(34, 85, 34)
   doc.rect(0, 0, PAGE_W, 60, 'F')
   doc.setTextColor(255, 255, 255)
-  doc.setFontSize(22)
-  doc.setFont('helvetica', 'bold')
-  doc.text('SUPREME ARBOR', PAGE_W / 2, 25, { align: 'center' })
+  if (logoData) {
+    doc.addImage(logoData, 'PNG', PAGE_W / 2 - 30, 4, 60, 24)
+  }
   doc.setFontSize(14)
-  doc.text('FIELD ASSESSMENT REPORT', PAGE_W / 2, 35, { align: 'center' })
+  doc.setFont('helvetica', 'bold')
+  doc.text('FIELD ASSESSMENT REPORT', PAGE_W / 2, logoData ? 34 : 25, { align: 'center' })
   doc.setFontSize(10)
   doc.setFont('helvetica', 'normal')
   doc.text(pi.date, PAGE_W / 2, 45, { align: 'center' })

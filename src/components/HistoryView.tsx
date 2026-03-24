@@ -52,6 +52,7 @@ export default function HistoryView({ onBack }: Props) {
     <div className="min-h-screen bg-gray-50">
       <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
         <button onClick={onBack} className="text-green-700 font-medium text-sm">Back</button>
+        <img src="/groves-logo.png" alt="Groves Property Services" className="h-8 w-auto" />
         <h1 className="text-lg font-bold text-gray-900">Assessment History</h1>
       </div>
       <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
