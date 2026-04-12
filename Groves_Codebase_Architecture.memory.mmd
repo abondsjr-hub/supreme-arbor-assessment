@@ -1,0 +1,153 @@
+---
+title: Groves Property Services - Full Codebase Architecture
+---
+flowchart TB
+    subgraph ROUTES["ROUTING (App.tsx)"]
+        direction TB
+        R_ROOT["/ - Landing Page<br/>Index.tsx"]
+        R_EST["/estimate - Intake Form<br/>EstimateForm.tsx"]
+        R_CONF["/confirmation<br/>Confirmation.tsx"]
+        R_ADMIN_LOGIN["/admin/login<br/>AdminLogin.tsx"]
+        R_HO_LOGIN["/homeowner/login<br/>HomeownerLogin.tsx"]
+        R_HO_SIGNUP["/homeowner/signup<br/>HomeownerSignup.tsx"]
+        R_HO_VERIFY["/homeowner/verify<br/>HomeownerVerify.tsx"]
+    end
+
+    subgraph ADMIN_SHELL["ADMIN PORTAL (auth-guarded)"]
+        direction TB
+        AL["AdminLayout.tsx<br/>Session check, redirects to /admin/login<br/>Wraps Outlet with SidebarProvider"]
+        AS["AdminSidebar.tsx<br/>Nav: Dashboard, Requests, History, Pricing<br/>Logout button"]
+        AL --- AS
+
+        subgraph ADMIN_PAGES["Admin Pages"]
+            direction TB
+            AP_DASH["/admin/dashboard<br/>DashboardHome.tsx<br/>StatCards: weekly/monthly count,<br/>revenue, conversion, avg value<br/>Recent submissions list"]
+            AP_REQ["/admin/requests<br/>EstimateRequests.tsx<br/>Kanban board: New, In Progress,<br/>Sent, Approved, Declined, Complete<br/>Drag-drop status update"]
+            AP_DETAIL["/admin/estimates/:id<br/>EstimateDetail.tsx<br/>Two-panel layout"]
+            AP_HIST["/admin/history<br/>JobHistory.tsx"]
+            AP_PRICE["/admin/pricing<br/>PricingReference.tsx"]
+        end
+    end
+
+    subgraph HOMEOWNER_SHELL["HOMEOWNER PORTAL (auth-guarded)"]
+        direction TB
+        HL["HomeownerLayout.tsx<br/>Session check, redirects to /homeowner/login<br/>Top nav with Sign Out"]
+
+        subgraph HO_PAGES["Homeowner Pages"]
+            direction TB
+            HP_DASH["/homeowner/dashboard<br/>HomeownerDashboard.tsx<br/>Lists submissions linked to user<br/>Auto-claims unclaimed via claim-submission<br/>Shows status badge, address, date"]
+            HP_DETAIL["/homeowner/submission/:id<br/>HomeownerSubmissionDetail.tsx<br/>Status banner, property info,<br/>requested work, conditions,<br/>photos grouped by slot, notes,<br/>NotesThread component"]
+        end
+    end
+
+    subgraph DETAIL_PANELS["EstimateDetail.tsx - Left + Right Panels"]
+        direction TB
+        DP_LEFT["LEFT PANEL (400px)<br/>SubmissionOverview.tsx<br/>Customer info, address, tree count,<br/>status badges, intake summary,<br/>PhotoCarousel.tsx"]
+        DP_RIGHT["RIGHT PANEL (flex)<br/>1. AIExtractionPanel.tsx - AI analysis display<br/>2. DraftJobProfilePanel.tsx - Job profile summary<br/>3. InternalPricingControls.tsx - Size/complexity/pricing<br/>4. AdminDecisionPanel.tsx - Approve/Site Visit/Follow-up<br/>5. AdminNotesPanel.tsx - Notes thread with visibility toggle<br/>6. WorkflowActions.tsx - Status updates + save"]
+    end
+
+    subgraph INTAKE_FLOW["INTAKE FORM (6-step wizard)"]
+        direction TB
+        IF_PROG["IntakeProgressBar.tsx<br/>6 step indicators"]
+        IF_WRAP["StepLayout.tsx<br/>Title, description, Back/Next/Submit buttons"]
+        IF_S1["Step 1: ContactInfoStep.tsx<br/>Name, email, phone, preferred contact"]
+        IF_S2["Step 2: PropertyLocationStep.tsx<br/>Address, property type, occupancy,<br/>gate code, onsite contact"]
+        IF_S3["Step 3: RequestedWorkStep.tsx<br/>Service type multi-select, tree count,<br/>urgency, stump removal, existing quotes"]
+        IF_S4["Step 4: TreeSiteConditionsStep.tsx<br/>Access difficulty, distance from truck,<br/>drop zone, 14 boolean hazard flags,<br/>other hazards text, job notes"]
+        IF_S5["Step 5: PhotosStep.tsx<br/>PhotoSlotUpload.tsx x5 slots<br/>+ additional photos"]
+        IF_S6["Step 6: ReviewSubmitStep.tsx<br/>Summary + consent checkboxes"]
+        IF_PROG --> IF_S1 --> IF_S2 --> IF_S3 --> IF_S4 --> IF_S5 --> IF_S6
+    end
+
+    subgraph LIB_LAYER["LIBRARY / BUSINESS LOGIC (src/lib/)"]
+        direction TB
+        LIB_INTAKE["intake-types.ts<br/>IntakeFormData interface (60+ fields)<br/>IntakePhotos interface<br/>Validators per step<br/>defaultIntakeState"]
+        LIB_AI["ai-types.ts<br/>AIExtractionResult interface<br/>Height, DBH, species, confidence,<br/>complexity, access, drop zone,<br/>risk flags, equipment suggestion"]
+        LIB_PROC["process-with-ai.ts<br/>processWithAI() - PLACEHOLDER<br/>Returns mock AIExtractionResult<br/>Intended for Gemini integration"]
+        LIB_JOB["build-job-profile.ts<br/>DraftJobProfile interface<br/>mapHeightToSize() - height to S/M/L/XL<br/>resolveComplexity() - intake+AI to tier<br/>shouldRequireSiteVisit()<br/>buildDraftJobProfile()"]
+        LIB_PRICE["pricing-engine.ts<br/>PRICING_MATRIX: 4x4 size/complexity grid<br/>calculatePrice() - base + distance +<br/>stump + urgency multiplier + bundle<br/>PriceBreakdown interface"]
+        LIB_REVIEW["admin-review-types.ts<br/>AdminDecision: approve/site_visit/follow_up<br/>SiteVisitReason enum<br/>QuoteDraftSnapshot interface<br/>AdminDecisionPayload interface<br/>buildAdminDecisionPayload()<br/>canApproveForQuote()"]
+        LIB_HELPERS["admin-review-helpers.ts<br/>getDecisionBadge()<br/>getDecisionTone()<br/>getRecommendedNextStatus()"]
+        LIB_QUOTE["quote-draft-types.ts<br/>QuoteDraftStatus enum<br/>QuoteDraft interface<br/>BuildQuoteDraftInput interface"]
+        LIB_BUILD_Q["build-quote-draft.ts<br/>buildQuoteDraft()<br/>resolveQuoteDraftStatus()"]
+        LIB_STATUS["homeowner-status-map.ts<br/>HomeownerStatus type (6 values)<br/>mapToHomeownerStatus() - internal to safe label"]
+        LIB_LINK["link-submission-to-homeowner.ts<br/>linkSubmissionToHomeowner()<br/>Calls claim-submission edge function"]
+        LIB_PDF["generateEstimatePdf.ts<br/>PdfEstimateData interface<br/>buildPdf() using jsPDF + autoTable<br/>Groves branded header, line items, totals"]
+        LIB_SLOTS["photoSlotConfig.ts<br/>PHOTO_SLOTS array (5 slots)<br/>Titles, instructions, helper tips, icons"]
+    end
+
+    subgraph EDGE_FNS["EDGE FUNCTIONS (supabase/functions/)"]
+        direction TB
+        EF_SUBMIT["submit-estimate/<br/>Creates customer + submission + photo records<br/>Generates GRV-xxx reference number<br/>Stores intake_data as JSONB<br/>Links homeowner_user_id if authenticated"]
+        EF_CLAIM["claim-submission/<br/>JWT validated, email-matched<br/>Sets homeowner_user_id on submission<br/>Prevents double-claim"]
+        EF_ANALYZE["analyze-photos/<br/>Sends photos to Claude 3.5 Sonnet<br/>Returns height, diameter, condition,<br/>complexity assessment<br/>Saves to ai_suggestions table"]
+        EF_EMAIL["send-estimate-email/<br/>Sends branded HTML email via Resend<br/>Attaches PDF estimate as base64"]
+        EF_NOTIFY["notify-new-submission/<br/>Sends notification email to admin<br/>via Resend on new submission"]
+    end
+
+    subgraph DB_SCHEMA["DATABASE TABLES"]
+        direction TB
+        DB_CUST["customers<br/>id, name, email, phone, address"]
+        DB_SUB["estimate_submissions<br/>id, customer_id, status, reference_number,<br/>site_address, num_trees, intake_data (JSONB),<br/>ai_extraction (JSONB), draft_job_profile (JSONB),<br/>homeowner_user_id, homeowner_email,<br/>homeowner_portal_enabled,<br/>tree_condition_notes, access_notes"]
+        DB_PHOTO["photos<br/>id, submission_id, photo_url"]
+        DB_EST["estimates<br/>id, submission_id, status, reference_number,<br/>valid_until, total_amount, notes"]
+        DB_LINE["line_items<br/>id, estimate_id, description, qty,<br/>unit_price, total"]
+        DB_AI["ai_suggestions<br/>id, submission_id, brief_assessment,<br/>suggestions (JSONB)"]
+        DB_NOTES["submission_notes<br/>id, submission_id, author_type,<br/>author_user_id, note_body,<br/>is_customer_visible"]
+        DB_ROLES["user_roles<br/>id, user_id, role (app_role enum)<br/>SECURITY DEFINER: has_role()"]
+
+        DB_CUST -.->|customer_id| DB_SUB
+        DB_SUB -.->|submission_id| DB_PHOTO
+        DB_SUB -.->|submission_id| DB_EST
+        DB_SUB -.->|submission_id| DB_NOTES
+        DB_SUB -.->|submission_id| DB_AI
+        DB_EST -.->|estimate_id| DB_LINE
+    end
+
+    subgraph RLS["RLS POLICIES (key rules)"]
+        direction TB
+        RLS_SUB["estimate_submissions:<br/>Authenticated: full read/write<br/>Homeowner: read own (homeowner_user_id)"]
+        RLS_NOTES["submission_notes:<br/>Homeowner: read visible + insert own<br/>Admin (has_role): read all + insert all"]
+        RLS_ROLES["user_roles:<br/>Users read own role only<br/>has_role() SECURITY DEFINER bypasses RLS"]
+    end
+
+    subgraph STORAGE["FILE STORAGE"]
+        direction TB
+        BUCKET["estimate-photos bucket (public)<br/>Path: {uuid}-slot{N}-{index}-{timestamp}.jpg"]
+    end
+
+    %% Connections between major areas
+    R_ROOT -->|Start Assessment| R_EST
+    R_EST -->|Submit| EF_SUBMIT
+    EF_SUBMIT -->|Creates| DB_CUST
+    EF_SUBMIT -->|Creates| DB_SUB
+    EF_SUBMIT -->|Creates| DB_PHOTO
+    EF_SUBMIT -->|Triggers| EF_NOTIFY
+
+    R_ADMIN_LOGIN -->|Auth| ADMIN_SHELL
+    R_HO_LOGIN -->|Auth| HOMEOWNER_SHELL
+    R_HO_SIGNUP -->|Signup + auto-claim| EF_CLAIM
+
+    HP_DASH -->|Auto-claim unclaimed| EF_CLAIM
+    HP_DETAIL -->|NotesThread| DB_NOTES
+
+    AP_DETAIL --- DETAIL_PANELS
+    DP_RIGHT -->|Analyze| EF_ANALYZE
+    DP_RIGHT -->|Send Estimate| EF_EMAIL
+    DP_RIGHT -->|AdminNotesPanel| DB_NOTES
+    DP_RIGHT -->|WorkflowActions| DB_SUB
+
+    EF_ANALYZE -->|Saves| DB_AI
+    EF_ANALYZE -->|Calls| CLAUDE["Claude 3.5 Sonnet API"]
+    EF_EMAIL -->|Sends via| RESEND["Resend Email API"]
+
+    LIB_INTAKE -.->|Used by| INTAKE_FLOW
+    LIB_JOB -.->|Used by| DP_RIGHT
+    LIB_PRICE -.->|Used by| DP_RIGHT
+    LIB_REVIEW -.->|Used by| DP_RIGHT
+    LIB_STATUS -.->|Used by| HO_PAGES
+    LIB_SLOTS -.->|Used by| IF_S5
+    LIB_SLOTS -.->|Used by| HP_DETAIL
+    LIB_PDF -.->|Used by| EF_EMAIL
+
+    DB_ROLES -.->|has_role()| RLS_NOTES

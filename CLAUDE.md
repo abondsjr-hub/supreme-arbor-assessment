@@ -1,76 +1,106 @@
-# CLAUDE.md — Supreme Arbor Assessment
+# CLAUDE.md - Groves Field Assessment
 
-## Project Overview
-- **Stack:** Vite + React + TypeScript + Supabase
-- **Hosting:** Vercel (Hobby plan, team: xrpldegen-ux)
-- **Repo:** Local at `C:\Supreme Arbor\supreme-arbor-assessment`
-- **Live URL:** https://supreme-arbor-assessment.vercel.app
+## Project Snapshot
+- Repo path: `C:\Users\abond\repos\Groves Repos\groves-field-assesment`
+- Stack: Vite + React 19 + TypeScript + Tailwind CSS v4 + Supabase
+- Runtime model: client-only SPA with public Supabase access via anon key
+- Entry points: `src/main.tsx` -> `src/App.tsx`
+- Current app shell: `App.tsx` toggles between `FormWizard` and `AssessmentHistory` with local React state, not router-based navigation
 
-## Critical Vercel Deployment Rules
+## Current UI Architecture
 
-### Git Email Must Match Vercel Account
-Vercel Hobby plan blocks deploys if the git author email doesn't match the team owner. This project uses:
-```
-git config user.email "xrpldegn@gmail.com"
-```
-For Groves/TreeScope projects on a different Vercel account, use:
-```
-git config user.email "abondsjr@thegroveslandscaping.com"
-```
-These are set **per-repo** (no `--global` flag), so each project folder remembers its own.
+### 1. Form Flow
+- Main component: `src/components/FormWizard.tsx`
+- Form state hook: `src/hooks/useFormState.ts`
+- Sections:
+  1. `Section1_PropertyInfo`
+  2. `Section2_ClientWork`
+  3. `Section3_TreeData`
+  4. `Section4_SiteAccess`
+  5. `Section5_Cleanup`
+  6. `Section6_Stumps`
+  7. `Section7_Utilities`
+  8. `Section8_RiskFlags`
+  9. `Section9_Photos`
+  10. `Section10_AnalystNotes`
+  11. `Section11_Signatures`
+- Shared UI helpers: `ProgressIndicator`, `SectionNavigation`
+- A client-side UUID is generated once per assessment in `useFormState()` and reused for uploads and persistence
 
-### Environment Variables
-Vite bakes `VITE_*` env vars into JS at build time. After adding/changing env vars in Vercel dashboard, you MUST redeploy:
-```
-npx vercel --prod
-```
-Required vars:
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+### 2. History Flow
+- Active history screen: `src/components/AssessmentHistory.tsx`
+- Legacy/unwired component: `src/components/HistoryView.tsx`
+- Current history behavior:
+  - fetches `assessments` ordered by `"createdAt"` descending
+  - fetches `photos` separately for each assessment with `.eq('assessmentId', id)`
+  - expandable cards per assessment
+  - lightbox preview for photos
+  - per-assessment checkbox selection
+  - sequential selected-photo downloads using `file-saver`
 
-### Deploy Commands
-Standard deploy (Vercel builds remotely):
-```
-npx vercel --prod
-```
+## Current Data Flow
 
-If Vercel's build server fails, use prebuilt deploy:
-```
-npm run build
-mkdir -Force .vercel\output
-# Create .vercel/output/config.json with: {"version": 3, "routes": [{"handle": "filesystem"},{"src": "/.*", "dest": "/index.html"}]}
-xcopy dist .vercel\output\static\ /E /I /Y
-npx vercel deploy --prebuilt --prod
-```
+### Supabase Client
+- Canonical client: `src/lib/supabaseClient.ts`
+- Re-export shim: `src/lib/supabase.ts`
+- Required env vars:
+  - `VITE_SUPABASE_URL`
+  - `VITE_SUPABASE_ANON_KEY`
 
-### If Deploy Gets Stuck or Corrupted
-Nuclear option — delete and recreate:
-1. Delete project in Vercel dashboard (Settings > scroll to bottom)
-2. `Remove-Item -Recurse -Force .vercel` (PowerShell) 
-3. `npx vercel --prod` — set up fresh, auto-detects Vite
-4. Skip git repo connection (say "no" when asked)
-5. Re-add environment variables in Vercel dashboard
-6. Redeploy: `npx vercel --prod`
+### Photos
+- Upload UI: `src/components/Section9_Photos.tsx`
+- Upload flow:
+  - compresses images in-browser with `browser-image-compression`
+  - uploads to bucket `supreme-arbor-photos`
+  - path format: `{assessmentId}/{normalizedPhotoType}_{photoId}.{ext}`
+  - stores public URL back into local form state
+- Photo types are defined in `src/types/assessment.ts` as the required six-type checklist
 
-## PowerShell Gotchas
-- **Never use `echo` for JSON** — PowerShell parses curly braces as code blocks
-- **Never use `Out-File` for JSON** — adds UTF-8 BOM that breaks parsers
-- **Use `notepad filename.json`** to manually edit JSON files
-- **`rmdir /s /q` doesn't work in PowerShell** — use `Remove-Item -Recurse -Force`
+### PDF Generation
+- Generator: `src/utils/pdfGenerator.ts`
+- Uses `jsPDF`
+- Includes:
+  - cover page with Groves branding
+  - all 11 sections
+  - embedded photos by type
+  - client and analyst signatures
+- Submission flow in `FormWizard.tsx`:
+  - generates PDF
+  - uploads PDF to `supreme-arbor-documents`
+  - auto-downloads PDF locally
+  - then inserts an assessment row in Supabase
 
-## Build Info
-- `npm run build` compiles 320 modules, outputs to `dist/`
-- Build time: ~15 seconds
-- Large chunk warning (947kb) is non-blocking — can optimize later with code splitting
+## Important Schema Reality
 
-## vercel.json
-Keep it minimal:
-```json
-{"rewrites": [{"source": "/(.*)", "destination": "/index.html"}]}
-```
-Do NOT add `"framework": "vite"` — that's not a valid vercel.json field and causes deploy errors.
+### The repo currently contains two different schema assumptions
+- `supabase_setup.sql` defines the newer quoted camelCase schema:
+  - `assessments."jobId"`, `"clientName"`, `"assessmentDate"`, `"analystName"`, `"treeCount"`, `"createdAt"`
+  - `photos."assessmentId"`, `"photoType"`, `"treeReference"`, `"supabaseStorageUrl"`, `"fileName"`
+- `AssessmentHistory.tsx` is written against that newer camelCase schema
+- `FormWizard.tsx` is still inserting the older snake_case/JSON-shape payload:
+  - `jobid`, `clientname`, `property_info`, `client_work`, `tree_data`, `site_access`, `pdf_url`, `photo_count`, etc.
 
-## Two GitHub Accounts in Play
-- `abondsjr-hub` — personal/Groves projects
-- `xrpldegen-ux` — this project's Vercel account
-Make sure the correct GitHub account has repo access when connecting Git to Vercel.
+### Practical consequence
+- On a fresh database created from `supabase_setup.sql`, `FormWizard.tsx` and `AssessmentHistory.tsx` do not currently agree on the `assessments` schema
+- This is the main unresolved data-integrity issue in the repo and should be treated as the first thing to verify before relying on saved-history behavior end-to-end
+
+## Current Types and State
+- Core form types live in `src/types/assessment.ts`
+- `PHOTO_TYPES`, `FORBIDDEN_KEYWORDS`, cleanup options, work services, and risk flag constants are all defined there
+- Default form state is in `useFormState.ts`
+- Validation is currently handled inside `FormWizard.tsx`, not in a separate schema layer
+
+## Build and Tooling
+- Package manager: npm
+- Useful scripts:
+  - `npm run dev`
+  - `npm run build`
+  - `npm run lint`
+- `npm run build` passes as of `2026-04-12`
+- Current production build still emits a large chunk warning around the main bundle; this is non-blocking but unresolved
+
+## Notes For Future Work
+- Treat `AssessmentHistory.tsx` as the current history implementation
+- Treat `HistoryView.tsx` as legacy unless it gets rewired explicitly
+- Do not trust `Groves_Codebase_Architecture.mmd` as the current source of truth for this repo; it describes a different routed estimate/admin/homeowner application
+- Do not trust the previous Supreme Arbor/Vercel account notes as project architecture memory; they were stale for this codebase
